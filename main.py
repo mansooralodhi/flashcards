@@ -43,6 +43,9 @@ class AddWindow(tk.Toplevel):
         self.btn_apply = tk.Button(self.frame, text="Save", width=10, command=self.add)
         self.btn_clear = tk.Button(self.frame, text="Clear", width=10, command= self.clear)
 
+        self.btn_apply.bind("<Return>", self.add)
+        self.btn_clear.bind("<Return>", self.clear)
+
         if self.word:
             self.entry_word.insert(0, self.word.word)
             self.entry_definition.insert(0, self.word.definition)
@@ -114,24 +117,27 @@ class ViewAllWindow(tk.Toplevel):
         self.title("Database")
         self.geometry("300x400")
         self.selected_records = dict()
+        self.grid_rowconfigure(0, weight=1)
+        self.grid_columnconfigure(0, weight=1)
         self.widgets()
         self.widgets_layout()
         self.add_checkbox_records()
 
-
     def widgets(self):
-        self.canvas = tk.Canvas(self)
+        self.canvas = tk.Canvas(self, width=280, height=350)
         self.scrollbar = tk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
         self.scrollbar_frame = tk.Frame(self.canvas)
-        self.canvas.create_window((0,0), window=self.scrollbar_frame, anchor='nw')
+        self.canvas.create_window((0,0), window=self.scrollbar_frame, anchor='nw', tags="frame")
         self.canvas.configure(yscrollcommand=self.scrollbar.set)
+        self.canvas.bind("<Configure>", lambda e: self.canvas.itemconfig("frame", width=e.width))
         self.scrollbar_frame.bind("<Configure>", lambda _: self.canvas.configure(scrollregion=self.canvas.bbox("all")))
+        self.canvas.bind("<MouseWheel>", lambda e: self.canvas.yview_scroll(-1 * (e.delta // 120), "units"))
         self.btn_delete = tk.Button(self, text="Delete Selected", command=self.delete_selected_records)
 
     def widgets_layout(self):
-        self.canvas.grid(row=0, column=0)
+        self.canvas.grid(row=0, column=0, sticky='nsew')
         self.scrollbar.grid(row=0, column=1, sticky='ns')
-        self.btn_delete.grid(row=1, column=0, columnspan=2, pady=(10,10))
+        self.btn_delete.grid(row=1, column=0, columnspan=2, pady=(10,10), padx=(10,2))
 
     def add_checkbox_records(self):
         for record in self.master.db.get_all_records():
@@ -285,3 +291,6 @@ class MainWindow(tk.Tk):
 if __name__ == '__main__':
     app = MainWindow()
     app.mainloop()
+    
+    for r in app.db.get_all_records():
+        print(r.word)
