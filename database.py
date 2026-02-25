@@ -45,6 +45,7 @@ class Database(object):
                                 WORD TEXT,
                                 DEFINITION TEXT,
                                 TYPE TEXT,
+                                COMMENT TEXT,
                                 CREATED_AT TIMESTAMP DEFAULT (DATE ('now'))
                             )""")
 
@@ -64,10 +65,15 @@ class Database(object):
         with self.connection:
             self.cursor.execute(" SELECT * FROM DICTIONARY ")
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
-    
-    def get_record_by_word(self, record: str) -> Sequence[Word] :
+        
+    def get_record_by_id(self, id: int) -> Sequence[Word]:
         with self.connection:
-            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE WORD=? ", (record,))
+            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE ID=? ", (id,))
+            return Word(*self.cursor.fetchone())
+        
+    def get_record_by_word(self, word: str) -> Sequence[Word] :
+        with self.connection:
+            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE WORD=? ", (word,))
             return Word(*self.cursor.fetchone())
         
     def get_record_by_type(self, phrase: str) -> Sequence[Word]:
@@ -101,32 +107,34 @@ class Database(object):
             self.cursor.execute(" DELETE FROM DICTIONARY WHERE ID=? ", (id,))
     
     def update_record(self, record: Word):
+        print('Updating record word.comment: ', record.comment)
         with self.connection:
-            self.cursor.execute(" UPDATE DICTIONARY SET WORD=?, DEFINITION=?, TYPE=? WHERE ID = ? ", 
-                                (record.word, record.definition, record.type, record.id))
+            self.cursor.execute(" UPDATE DICTIONARY SET WORD=?, DEFINITION=?, TYPE=?, COMMENT=?, WEBLINK=? WHERE ID = ? ", 
+                                (record.word, record.definition, record.type, record.comment, record.web_link, record.id))
             
     def insert_record(self, record: Word):
         with self.connection:
             if record.created_at:
-                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE, CREATED_AT) VALUES 
-                                    (?, ?, ?, ?) """, 
-                                    (record.word, record.definition, record.type, record.created_at,))
+                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE, COMMENT, CREATED_AT) VALUES 
+                                    (?, ?, ?, ?, ?) """, 
+                                    (record.word, record.definition, record.type, record.comment, record.created_at,))
             else:
-                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE) VALUES
-                                    (?, ?, ?) """, 
-                                    (record.word, record.definition, record.type,))
+                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE, COMMENT) VALUES
+                                    (?, ?, ?, ?) """, 
+                                    (record.word, record.definition, record.type, record.comment,))
 
+        
 
 if __name__ == '__main__':
-    w1 = Word('Auf Wiedersehen', 'Goodbye.', 'Phrase', datetime.datetime(2025, 6, 1))
-    w2 = Word('Guten Morgen', 'Good morning.', 'Phrase', datetime.datetime(2025, 7, 1))
-    w3 = Word('es tut mir leid', 'I am sorry.', 'Phrase', datetime.datetime(2025, 8, 1))
-    w4 = Word('Hallo', 'Hello.', 'Word')
-    w5 = Word('Guten Nact', 'Good night.', 'Phrase')
+    # w1 = Word('Auf Wiedersehen', 'Goodbye.', 'Phrase', datetime.datetime(2025, 6, 1))
+    # w2 = Word('Guten Morgen', 'Good morning.', 'Phrase', datetime.datetime(2025, 7, 1))
+    # w3 = Word('es tut mir leid', 'I am sorry.', 'Phrase', datetime.datetime(2025, 8, 1))
+    # w4 = Word('Hallo', 'Hello.', 'Word')
+    # w5 = Word('Guten Nact', 'Good night.', 'Phrase')
     
     db = Database()
     # db.insert_word(w1); db.insert_word(w2); db.insert_word(w3); db.insert_word(w4); db.insert_word(w5)
     # rows = db.get_records_by_filter('', datetime.datetime(2025, 11, 27), datetime.datetime(2025, 12,1))
     rows = db.get_all_records()
     for r in rows:
-        print(r) 
+        print(r.word) 
