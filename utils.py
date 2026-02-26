@@ -1,5 +1,9 @@
 import sqlite3
 
+# todo:
+#   1. merge two tables in different database files
+
+
 def add_column_to_db():
     primary_db = 'database.sql'
     connection = sqlite3.connect(primary_db, detect_types=sqlite3.PARSE_DECLTYPES)

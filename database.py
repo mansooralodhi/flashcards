@@ -30,8 +30,8 @@ sqlite3.register_converter("TIMESTAMP", convert_datetime) # sqlite3 -> python
 
 class Database(object):
 
-    def __init__(self, db_file: str=''):
-        self.db_file = 'database.sql' if not db_file else db_file 
+    def __init__(self, db_file: str):
+        self.db_file = db_file
         self.table_name = 'DICTIONARY'
         self.connection = sqlite3.connect(self.db_file, detect_types=sqlite3.PARSE_DECLTYPES)
         self.cursor = self.connection.cursor()

@@ -4,24 +4,23 @@ import datetime
 import shutil
 import webbrowser
 import tkinter as tk
-from tkinter import ttk, scrolledtext, filedialog
+from tkinter import ttk, scrolledtext, filedialog, messagebox
 from tkcalendar import DateEntry
 from database import Database
 from dictionary import Dictionary, Word
 
 
 class Canvas(tk.Canvas):
-    
+
     def __init__(self, parent, width, height):
 
         super().__init__(parent, bg="lightyellow")
-        
+
         self.head = "Welcome"
-        self.comment = ''
         self.tail = "Welcome"
+        self.comment = ''
         self.is_head = True
         self.config(width=width, height=height)
-
         self.text = self.create_text(width//2, height//2, text=self.head, font=("Georgia", 10), fill="black", width=width-20, justify="center")
         
     def write_text(self, text, comment = ''):
@@ -29,17 +28,22 @@ class Canvas(tk.Canvas):
         self.itemconfig(self.text, text = full_text)
 
 class AddWindow(tk.Toplevel):
+
     def __init__(self, parent, word: Word = None):
+
         super().__init__(parent)
+
         self.title("Add to Dictionary")
         self.geometry("300x300")
         self.word: Word = word
         self.typs: list = Dictionary.types 
+
         self.widgets()
         self.widgets_layout()
         self.configure_grid()    
 
     def widgets(self):
+
         self.lbl_word = tk.Label(self, text="Word")
         self.entry_word = tk.Entry(self, width=20)
         self.lbl_definition = tk.Label(self, text="Definition")
@@ -53,16 +57,17 @@ class AddWindow(tk.Toplevel):
         self.frame = tk.Frame(self)
         self.btn_apply = tk.Button(self.frame, text="Save", width=10, command=self.add)
         self.btn_clear = tk.Button(self.frame, text="Clear", width=10, command= self.clear)
+
         if self.word:
+        
             self.entry_word.insert(0, self.word.word)
             self.entry_definition.insert(0, self.word.definition)
             self.combo_type.set(self.word.type)
             self.comment_text.insert(tk.INSERT, self.word.comment)
-            print("Inserting comment: ", self.word.comment)
-            print("Inserting weblink: ", self.word.web_link)
             self.link_web.insert(0, self.word.web_link)
 
     def widgets_layout(self):
+   
         self.lbl_word.grid(row=0, column=0, padx=(20, 10), pady=(20, 0), sticky='ew')
         self.entry_word.grid(row=0, column=1, pady=(20, 0), padx=(0,20), sticky='ew')
         self.lbl_definition.grid(row=1, column=0, padx=(20, 10), pady=(10, 0), sticky='ew')
@@ -78,12 +83,14 @@ class AddWindow(tk.Toplevel):
         self.btn_apply.grid(row=0, column=1, pady=(10, 20), padx=(0, 20), sticky='ew')
     
     def configure_grid(self):
+   
         self.grid_rowconfigure(4, weight=1)  
         self.grid_columnconfigure(1, weight=1)
         self.frame.grid_columnconfigure(0, weight=1)
         self.frame.grid_columnconfigure(1, weight=1)
 
     def clear(self):
+    
         self.entry_word.delete(0, tk.END)
         self.entry_definition.delete(0, tk.END)
         self.combo_type.set("")
@@ -91,24 +98,29 @@ class AddWindow(tk.Toplevel):
         self.link_web.delete(0, tk.END)
         
     def add(self):
+        
         word = self.entry_word.get()
         definition = self.entry_definition.get()
         type = self.combo_type.get()
         comment = self.comment_text.get("1.0", tk.END).strip()
         link = self.link_web.get()
-        self.word = Word(self.word.id if self.word else -1, word, definition, type, 
-                         comment=comment, web_link=link)
+        self.word = Word(self.word.id if self.word else -1, word, definition, type, comment=comment, web_link=link)
         self.destroy()
 
 class ConfigureWindow(tk.Toplevel):
+    
     def __init__(self, parent):
+    
         super().__init__(parent)
+    
         self.title("Configure Cards")
         self.geometry("350x200")
+    
         self.widgets()  
         self.widgets_layout()
 
     def widgets(self):
+    
         self.frame = tk.Frame(self)
         self.lbl_practise = tk.Label(self.frame, text='Type: ')
         self.combo_choices = ttk.Combobox(self.frame, values=self.master.dictionaryItr.types, state='readonly', width=15)
@@ -117,11 +129,15 @@ class ConfigureWindow(tk.Toplevel):
         self.entry_date_start = DateEntry(self.frame, width=10)
         self.entry_date_end = DateEntry(self.frame, width=10)
         self.btn_apply = tk.Button(self.frame, text='Apply', command=self.apply_filters)
-        if self.master.word_type: self.combo_choices.set(self.master.word_type)
-        if self.master.start_date: self.entry_date_start.set_date(self.master.start_date)
-        if self.master.end_date: self.entry_date_end.set_date(self.master.end_date)
+        if self.master.word_type: 
+            self.combo_choices.set(self.master.word_type)
+        if self.master.start_date: 
+            self.entry_date_start.set_date(self.master.start_date)
+        if self.master.end_date: 
+            self.entry_date_end.set_date(self.master.end_date)
 
     def widgets_layout(self):
+        
         self.frame.grid(row=0, column=0, columnspan=3, padx=(20, 0), pady=(20,0), sticky='w')
         self.lbl_practise.grid(row=0, column=0, sticky='w')
         self.combo_choices.grid(row=0, column=1, padx=(5,0), sticky='w')
@@ -132,6 +148,7 @@ class ConfigureWindow(tk.Toplevel):
         self.btn_apply.grid(row=2, column=1, columnspan=2, pady=(30, 0))
 
     def apply_filters(self):
+        
         self.master.word_type = self.combo_choices.get()
         self.master.start_date = self.entry_date_start.get_date()
         self.master.end_date = self.entry_date_end.get_date()
@@ -140,25 +157,22 @@ class ConfigureWindow(tk.Toplevel):
 class ViewAllWindow(tk.Toplevel):
 
     def __init__(self, parent):
+        
         super().__init__(parent)
+        
         self.title("Database")
         self.geometry("300x400")
         self.typs: list = Dictionary.types 
         self.selected_records = dict()
+        
         self.grid_rowconfigure(0, weight=1)
         self.grid_columnconfigure(0, weight=1)
+        
         self.widgets()
         self.widgets_layout()
         self.add_records_to_canvas()
 
     def widgets(self):
-        # Frame
-        #   Canvas
-        #       Scrollbar
-        # Frame 
-        #   Delete Button
-        #   Edit Button
-        #   Sort Button               
         
         self.canvas = tk.Canvas(self, width=280, height=350)
         self.scrollbar = tk.Scrollbar(self, orient="vertical", command=self.canvas.yview)
@@ -177,6 +191,7 @@ class ViewAllWindow(tk.Toplevel):
         self.btn_type.bind("<<ComboboxSelected>>", self.add_selective_records_to_canvas)
 
     def widgets_layout(self):
+        
         self.canvas.grid(row=0, column=0, sticky='nsew')
         self.scrollbar.grid(row=0, column=1, sticky='ns')
         self.btn_frame.grid(row=1, column=0, columnspan=2, sticky='e', pady=(10,10), padx=(10,2))
@@ -192,14 +207,12 @@ class ViewAllWindow(tk.Toplevel):
             chk.grid(sticky='w', pady=2, padx=5)
             self.selected_records[record.id] = var
 
-    def add_selective_records_to_canvas(self, event):
+    def add_selective_records_to_canvas(self, _):
         for widget in self.scrollbar_frame.winfo_children():
             widget.destroy()
         self.selected_records.clear()
         selected_word_type = self.btn_type.get()
-        print(selected_word_type)
         for record in self.master.db.get_record_by_type(phrase=selected_word_type):
-            print(record.word)
             var = tk.IntVar()
             chk = tk.Checkbutton(self.scrollbar_frame, text=record.word, variable=var)
             chk.grid(sticky='w', pady=2, padx=5)
@@ -231,12 +244,11 @@ class MainWindow(tk.Tk):
         self.widgets_layout()
         self.widgets_resize()
 
-        self.db = Database()
-        self.update_dic()
-
+        self.db = None
         self.word_type = None
         self.start_date = datetime.date(2025, 10, 1)
         self.end_date = datetime.date.today()
+        self.dictionaryItr = Dictionary(collection=[])
 
         self.voice_setup()
 
@@ -250,7 +262,7 @@ class MainWindow(tk.Tk):
 
     def update_dic(self, collection=None):
         self.dictionaryItr = Dictionary(collection=self.db.get_all_records() if collection is None else collection)
-        self.btn_next.invoke()
+        # self.btn_next.invoke()
 
     def widgets(self):
         menubar = tk.Menu(self)
@@ -269,7 +281,7 @@ class MainWindow(tk.Tk):
         self.btn_view = tk.Button(self.subframeWest, text="View All", command=self.command_view_all, width=10)
 
         self.subframeCenter = tk.Frame(self.frame)
-        self.canvas = Canvas(self.subframeCenter, width=250, height=150)
+        self.canvas = Canvas(self.subframeCenter, width=300, height=200)
 
         self.subframeEast = tk.Frame(self.frame)
         self.btn_speaker = tk.Button(self.subframeEast, text="🔊", command=self.command_speaker, font=("Georgia Pro Cond Black", 13), width=4, height=0)
@@ -279,7 +291,7 @@ class MainWindow(tk.Tk):
         self.subframeSouth = tk.Frame(self.frame)
         self.btn_prev = tk.Button(self.subframeSouth, text="Prev", command=self.command_prev, width=8)
         self.btn_next = tk.Button(self.subframeSouth, text="Next", command=self.command_next, width=8)
-        self.btn_flip = tk.Button(self.subframeSouth, text="Flip", command=self.command_flip, width=18)
+        self.btn_flip = tk.Button(self.subframeSouth, text="Flip", command=self.command_flip, width=17)
     
     def widgets_layout(self):
         self.frame.grid(row=0, rowspan=2, column=0, columnspan=4, padx=20, pady=10)
@@ -300,13 +312,17 @@ class MainWindow(tk.Tk):
         self.subframeSouth.grid(row=1, column=1)
         self.btn_prev.grid(row=0, column=0)
         self.btn_next.grid(row=0, column=1)
-        self.btn_flip.grid(row=1, column=0, columnspan=3) 
+        self.btn_flip.grid(row=1, column=0, padx=(3,0), columnspan=3) 
 
     def widgets_resize(self):
         self.rowconfigure(0, weight=1)
         self.columnconfigure(0, weight=1)
 
     def command_add(self):
+        if self.db is None:
+            messagebox.showerror("Error", "Connect Database !")
+            return
+
         # todo: pop-up message if the word already exist in db.
         window = AddWindow(self)
         self.wait_window(window)
@@ -316,6 +332,10 @@ class MainWindow(tk.Tk):
             self.dictionaryItr.len_collection += 1
 
     def command_configure(self):
+        if self.db is None:
+            messagebox.showerror("Error", "Connect Database !")
+            return
+            
         window = ConfigureWindow(self)
         self.wait_window(window)
         if not self.word_type:
@@ -328,6 +348,9 @@ class MainWindow(tk.Tk):
         self.update_dic(collection=collection)
 
     def command_view_all(self):
+        if self.db is None:
+            messagebox.showerror("Error", "Connect Database !")
+            return
         win = ViewAllWindow(self)
         self.wait_window(win)
 
@@ -346,6 +369,9 @@ class MainWindow(tk.Tk):
             self.update_dic()
 
     def command_export_db(self):
+        if self.db is None:
+            messagebox.showerror("Error", "Connect Database !")
+            return
         timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
         db_file = filedialog.asksaveasfilename(
             title="Save Backup As",
@@ -364,10 +390,12 @@ class MainWindow(tk.Tk):
             # if not cancelled
             self.db = Database(file_path)
             self.update_dic()
+            messagebox.showinfo("Success", f"Database Imported with {self.dictionaryItr.len_collection} records !!")
 
     def command_weblink(self):
-        word = self.db.get_record_by_word(self.canvas.head)
-        webbrowser.open(word.web_link)
+        if self.db:
+            word = self.db.get_record_by_word(self.canvas.head)
+            webbrowser.open(word.web_link)
 
     def command_speaker(self):
         speaker = pyttsx3.init()
@@ -382,6 +410,9 @@ class MainWindow(tk.Tk):
         speaker.runAndWait()
 
     def command_edit(self, word: str=None):
+        if self.db is None:
+            messagebox.showerror("Error", "Connect Database !")
+            return
         word = self.db.get_record_by_word(self.canvas.head if not word else word)
         print("Extracted word to edit: ", word.__dict__)
         window = AddWindow(self, word)
