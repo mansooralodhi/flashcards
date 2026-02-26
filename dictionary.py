@@ -4,17 +4,44 @@ from typing import Sequence
 from datetime import datetime
 
 class Word:
-    def __init__(self, id: int, word: str, definition: str, type: str, 
-                 created_at: datetime=None, comment: str = '', web_link: str = ''):
+    def __init__(self, id: int, 
+                        word: str, 
+                        definition: str, 
+                        type: str, 
+                        comment: str = '', 
+                        web_link: str = '', 
+                        created_at: datetime=None):
+        # note: do not change the order of arguments in __init__
         self.id = id
         self.word = word
         self.definition = definition
         self.type = type
-        self.created_at = created_at
         self.comment = comment
         self.web_link = web_link
-        
+        self.created_at = created_at
+
 class Dictionary:
+    types: list = ['', 'Phrase', 'W-Fragen', 'Noun',
+                    'Verb', 'Verb (Regular)', 
+                    'Verb (Irregular)', 'Adjective', 
+                    'Pronoun', 'Article', 'Alphabatically']
+
+    def __init__(self, collection: Sequence[Word]):
+        shuffle(collection)
+        self.index = 0
+        self.collection = collection
+        self.len_collection = len(self.collection)
+    
+    def next(self):
+        self.index = (self.index + 1) % self.len_collection
+        word = self.collection[self.index]
+        return word
+
+    def previous(self):
+        self.index = (self.index - 1) % self.len_collection
+        return self.collection[self.index]
+    
+class DictionaryIterator:
     types: list = ['', 'Phrase', 'W-Fragen', 'Noun',
                     'Verb', 'Verb (Regular)', 
                     'Verb (Irregular)', 'Adjective', 
@@ -36,15 +63,14 @@ class Dictionary:
         word: Word = self.collection[self._index]
         self._index += 1
         return word
-
+    
 
 if __name__ == '__main__':
     from database import Database
     db = Database()
-    dic  = Dictionary(db.get_all_words())
+    dic  = DictionaryIterator(db.get_all_records())
     step = 0
     dic_itr = dic.__iter__()
     for _ in range(10):
-        word, info = next(dic_itr)
-        print(word)
-        print(info)
+        word = next(dic_itr)
+        print(word.word)

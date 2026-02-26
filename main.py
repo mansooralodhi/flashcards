@@ -1,9 +1,10 @@
 
 import pyttsx3
 import datetime
+import shutil
 import webbrowser
 import tkinter as tk
-from tkinter import ttk, scrolledtext
+from tkinter import ttk, scrolledtext, filedialog
 from tkcalendar import DateEntry
 from database import Database
 from dictionary import Dictionary, Word
@@ -16,12 +17,16 @@ class Canvas(tk.Canvas):
         super().__init__(parent, bg="lightyellow")
         
         self.head = "Welcome"
+        self.comment = ''
         self.tail = "Welcome"
         self.is_head = True
         self.config(width=width, height=height)
 
-        self.text = self.create_text(width//2, height//2, text=self.head, font=("Georgia", 10), fill="black", width=width-20)
-        self.write_text = lambda text: self.itemconfig(self.text, text = text)
+        self.text = self.create_text(width//2, height//2, text=self.head, font=("Georgia", 10), fill="black", width=width-20, justify="center")
+        
+    def write_text(self, text, comment = ''):
+        full_text = text if not comment else f"{self.head}\n\n{self.comment}"
+        self.itemconfig(self.text, text = full_text)
 
 class AddWindow(tk.Toplevel):
     def __init__(self, parent, word: Word = None):
@@ -48,39 +53,33 @@ class AddWindow(tk.Toplevel):
         self.frame = tk.Frame(self)
         self.btn_apply = tk.Button(self.frame, text="Save", width=10, command=self.add)
         self.btn_clear = tk.Button(self.frame, text="Clear", width=10, command= self.clear)
-        # self.btn_apply.config(default='activec)
-        # self.master.bind("<Return>", self.add)
-        # self.btn_apply.config(default='active')
-        # self.master.bind("<Return>", self.clear)
-        # self.btn_apply.bind("<Return>", self.add)
-        # self.btn_clear.bind("<Return>", self.clear)
         if self.word:
             self.entry_word.insert(0, self.word.word)
             self.entry_definition.insert(0, self.word.definition)
             self.combo_type.set(self.word.type)
-            print('Retrieved comment: ', self.word.comment)
             self.comment_text.insert(tk.INSERT, self.word.comment)
+            print("Inserting comment: ", self.word.comment)
+            print("Inserting weblink: ", self.word.web_link)
             self.link_web.insert(0, self.word.web_link)
 
     def widgets_layout(self):
         self.lbl_word.grid(row=0, column=0, padx=(20, 10), pady=(20, 0), sticky='ew')
-        self.entry_word.grid(row=0, column=1, pady=(20, 0), sticky='ew')
+        self.entry_word.grid(row=0, column=1, pady=(20, 0), padx=(0,20), sticky='ew')
         self.lbl_definition.grid(row=1, column=0, padx=(20, 10), pady=(10, 0), sticky='ew')
-        self.entry_definition.grid(row=1, column=1, pady=(10, 0), sticky='ew')
+        self.entry_definition.grid(row=1, column=1, pady=(10, 0), padx=(0,20), sticky='ew')
         self.lbl_type.grid(row=3, column=0, padx=(20, 10), pady=(10, 0), sticky='ew')
-        self.combo_type.grid(row=3, column=1, pady=(10, 0), sticky='ew')
+        self.combo_type.grid(row=3, column=1, pady=(10, 0), padx=(0,20), sticky='ew')
         self.lbl_comment.grid(row=4, column=0, padx=(20, 10), pady=(10, 0), sticky='ew')
-        self.comment_text.grid(row=4, column=1, pady=(10, 0), sticky='ew')
+        self.comment_text.grid(row=4, column=1, pady=(10, 0), padx=(0,20), sticky='ew')
         self.lbl_link.grid(row=5, column=0, padx=(20, 20), pady=(10, 0), sticky='ew')
-        self.link_web.grid(row=5, column=1, pady=(10, 0), sticky='ew')
-        self.frame.grid(row=6, column=0, columnspan=2, pady=(20, 0), sticky='e')
-        self.btn_clear.grid(row=0, column=0, pady=(20, 0), sticky='ew')
-        self.btn_apply.grid(row=0, column=1, pady=(20, 0), sticky='ew')
+        self.link_web.grid(row=5, column=1, pady=(10, 0), padx=(0, 20), sticky='ew')
+        self.frame.grid(row=6, column=0, columnspan=2, pady=(10, 20), sticky='e')
+        self.btn_clear.grid(row=0, column=0, pady=(10, 20), sticky='ew')
+        self.btn_apply.grid(row=0, column=1, pady=(10, 20), padx=(0, 20), sticky='ew')
     
     def configure_grid(self):
-        # Allow main grid to stretch
-        self.grid_rowconfigure(4, weight=1)  # comment section row expands
-        self.grid_columnconfigure(1, weight=1)  # input column expands
+        self.grid_rowconfigure(4, weight=1)  
+        self.grid_columnconfigure(1, weight=1)
         self.frame.grid_columnconfigure(0, weight=1)
         self.frame.grid_columnconfigure(1, weight=1)
 
@@ -112,7 +111,7 @@ class ConfigureWindow(tk.Toplevel):
     def widgets(self):
         self.frame = tk.Frame(self)
         self.lbl_practise = tk.Label(self.frame, text='Type: ')
-        self.combo_choices = ttk.Combobox(self.frame, values=self.master.dictionary.types, state='readonly', width=15)
+        self.combo_choices = ttk.Combobox(self.frame, values=self.master.dictionaryItr.types, state='readonly', width=15)
         self.lbl_date_start = tk.Label(self.frame, text='Date (Start): ')
         self.lbl_date_end = tk.Label(self.frame, text='End: ')
         self.entry_date_start = DateEntry(self.frame, width=10)
@@ -250,77 +249,122 @@ class MainWindow(tk.Tk):
                 self.engVoiceID = voice.id
 
     def update_dic(self, collection=None):
-        self.dictionary = Dictionary(collection=self.db.get_all_records() if collection is None else collection)
-        self.dictionaryItr = iter(self.dictionary)
+        self.dictionaryItr = Dictionary(collection=self.db.get_all_records() if collection is None else collection)
         self.btn_next.invoke()
 
     def widgets(self):
+        menubar = tk.Menu(self)
+        database_menu = tk.Menu(menubar, tearoff=0)
+        database_menu.add_command(label='Create Database', command=self.command_create_db)
+        database_menu.add_command(label='Import Database', command=self.command_import_db)
+        database_menu.add_command(label='Export Database', command=self.command_export_db)
+        menubar.add_cascade(label="Database", menu=database_menu)
+        self.config(menu=menubar)
+
         self.frame = tk.Frame(self)
+
         self.subframeWest = tk.Frame(self.frame)
         self.btn_add = tk.Button(self.subframeWest, text="Add", command=self.command_add, width=10)
         self.btn_config = tk.Button(self.subframeWest, text="Configure", command=self.command_configure, width=10)
-        self.btn_view = tk.Button(self.subframeWest, text="View All", command=self.view_all, width=10)
-        self.canvas = Canvas(self.frame, width=250, height=150)
-        self.btn_weblink = tk.Button(self.frame, text="🔗", command=self.command_weblink, font=("Georgia Pro Cond Black", 13), width=2, height=0)
-        self.btn_speaker = tk.Button(self.frame, text="🔊", command=self.command_speaker, font=("Georgia Pro Cond Black", 13), width=2, height=0)
+        self.btn_view = tk.Button(self.subframeWest, text="View All", command=self.command_view_all, width=10)
+
+        self.subframeCenter = tk.Frame(self.frame)
+        self.canvas = Canvas(self.subframeCenter, width=250, height=150)
+
         self.subframeEast = tk.Frame(self.frame)
-        self.btn_exportdb = tk.Button(self.subframeEast, text="Export DB", state=tk.DISABLED, width=10)
-        self.btn_importdb = tk.Button(self.subframeEast, text="Import DB", state=tk.DISABLED, width=10)
-        # self.btn_exportcsv = tk.Button(self.subframeEast, text="Export CSV", width=10)
+        self.btn_speaker = tk.Button(self.subframeEast, text="🔊", command=self.command_speaker, font=("Georgia Pro Cond Black", 13), width=4, height=0)
+        self.btn_weblink = tk.Button(self.subframeEast, text="🔗", command=self.command_weblink, font=("Georgia Pro Cond Black", 13), width=4, height=0)
+        self.btn_edit = tk.Button(self.subframeEast, text="Edit", command=self.command_edit, width=5)
+
         self.subframeSouth = tk.Frame(self.frame)
-        self.btn_edit = tk.Button(self.subframeSouth, text="Edit", command=self.command_edit, width=8)
-        self.btn_flip = tk.Button(self.subframeSouth, text="Flip", command=self.command_flip, width=8)
+        self.btn_prev = tk.Button(self.subframeSouth, text="Prev", command=self.command_prev, width=8)
         self.btn_next = tk.Button(self.subframeSouth, text="Next", command=self.command_next, width=8)
+        self.btn_flip = tk.Button(self.subframeSouth, text="Flip", command=self.command_flip, width=18)
     
     def widgets_layout(self):
-        self.frame.grid(row=0, column=0, padx=20, pady=10)
-        self.subframeWest.grid(row=0, column=0, padx=(10, 25))
+        self.frame.grid(row=0, rowspan=2, column=0, columnspan=4, padx=20, pady=10)
+
+        self.subframeWest.grid(row=0, column=0, padx=(10, 10))
         self.btn_add.grid(row=0, column=0)
         self.btn_config.grid(row=1, column=0)
         self.btn_view.grid(row=2, column=0)
-        self.canvas.grid(row=0, column=1, padx=(10, 0), pady=0)
-        self.btn_speaker.grid(row=0, column=2, sticky='n', pady=(0, 1))
-        self.btn_weblink.grid(row=0, column=2, sticky='s', pady=(0, 1))
-        self.subframeEast.grid(row=0, column=3, padx=(15, 0))
-        self.btn_exportdb.grid(row=3, column=0)
-        self.btn_importdb.grid(row=4, column=0)
-        # self.btn_exportcsv.grid(row=5, column=0)
+
+        self.subframeCenter.grid(row=0, column=1)
+        self.canvas.grid(row=0, column=0)
+
+        self.subframeEast.grid(row=0, column=2, padx=(10, 10))
+        self.btn_speaker.grid(row=0, column=0, sticky='ws')
+        self.btn_weblink.grid(row=1, column=0, sticky='ws')
+        self.btn_edit.grid(row=3, column=0, sticky='s') 
+
         self.subframeSouth.grid(row=1, column=1)
-        self.btn_edit.grid(row=0, column=1) 
-        self.btn_flip.grid(row=0, column=2) 
-        self.btn_next.grid(row=0, column=3)
+        self.btn_prev.grid(row=0, column=0)
+        self.btn_next.grid(row=0, column=1)
+        self.btn_flip.grid(row=1, column=0, columnspan=3) 
 
     def widgets_resize(self):
         self.rowconfigure(0, weight=1)
         self.columnconfigure(0, weight=1)
 
-    def command_edit(self, word: str=None):
-        word = self.db.get_record_by_word(self.canvas.head if not word else word)
-        window = AddWindow(self, word)
+    def command_add(self):
+        # todo: pop-up message if the word already exist in db.
+        window = AddWindow(self)
         self.wait_window(window)
-        if not (window.word.word and window.word.definition): return
-        self.db.insert_record(window.word) if window.word.id == -1 else self.db.update_record(window.word)
-        self.update_dic()
+        if window.word.word and window.word.definition:
+            self.db.insert_record(window.word)
+            self.dictionaryItr.collection.append(window.word)
+            self.dictionaryItr.len_collection += 1
 
-    def command_next(self):
-        if self.dictionary.len_collection:
-            record: Word = next(self.dictionaryItr)
-            self.canvas.head = record.word
-            self.canvas.tail = record.definition
+    def command_configure(self):
+        window = ConfigureWindow(self)
+        self.wait_window(window)
+        if not self.word_type:
+            if self.start_date == self.end_date:
+                collection = self.db.get_record_by_date(self.start_date)
+            else:
+                collection = self.db.get_record_by_date_range(self.start_date, self.end_date)
         else:
-            self.canvas.head = "No Cards"
-            self.canvas.tail = "No Cards"
-        self.canvas.is_head = True
-        self.canvas.write_text(self.canvas.head)
-        
-    def command_flip(self):
-        if self.canvas.is_head:
-            self.canvas.write_text(self.canvas.tail)
-            self.canvas.is_head = False
-        else:
-            self.canvas.is_head = True
-            self.canvas.write_text(self.canvas.head)
-    
+            collection = self.db.get_record_by_filter(self.word_type, self.start_date, self.end_date)
+        self.update_dic(collection=collection)
+
+    def command_view_all(self):
+        win = ViewAllWindow(self)
+        self.wait_window(win)
+
+    def command_create_db(self):
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        db_file = filedialog.asksaveasfilename(
+            title="Save Backup As",
+            defaultextension=".sql",
+            initialfile=f"{timestamp}.sql",
+            filetypes=[("SQL files", "*.sql"), ("All files", "*.*")]
+        )
+        if db_file:
+            # if not cancelled
+            print("Created DB:", db_file)
+            self.db = Database(db_file)
+            self.update_dic()
+
+    def command_export_db(self):
+        timestamp = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+        db_file = filedialog.asksaveasfilename(
+            title="Save Backup As",
+            defaultextension=".sql",
+            initialfile=f"{timestamp}.sql",
+            filetypes=[("SQL files", "*.sql"), ("All files", "*.*")]
+        )
+        if db_file:
+            # if not cancelled
+            shutil.copy("database.sql", db_file)
+            print("Backup created:", db_file)
+
+    def command_import_db(self):
+        file_path = filedialog.askopenfilename(title="Select Database", filetypes=(("Text Files", "*.sql"), ("All Files", "*.*")))
+        if file_path:
+            # if not cancelled
+            self.db = Database(file_path)
+            self.update_dic()
+
     def command_weblink(self):
         word = self.db.get_record_by_word(self.canvas.head)
         webbrowser.open(word.web_link)
@@ -337,30 +381,50 @@ class MainWindow(tk.Tk):
             speaker.say(self.canvas.tail)
         speaker.runAndWait()
 
-    def command_add(self):
-        # todo: pop-up message if the word already exist in db.
-        window = AddWindow(self)
+    def command_edit(self, word: str=None):
+        word = self.db.get_record_by_word(self.canvas.head if not word else word)
+        print("Extracted word to edit: ", word.__dict__)
+        window = AddWindow(self, word)
         self.wait_window(window)
-        if window.word.word and window.word.definition:
-            self.db.insert_record(window.word)
-            self.update_dic()
+        if not (window.word.word and window.word.definition): return
+        self.db.insert_record(window.word) if window.word.id == -1 else self.db.update_record(window.word)
+        self.dictionaryItr.collection[self.dictionaryItr.index] = window.word
+        self.canvas.write_text(window.word.word, window.word.comment)
 
-    def command_configure(self):
-        window = ConfigureWindow(self)
-        self.wait_window(window)
-        if not self.word_type:
-            if self.start_date == self.end_date:
-                collection = self.db.get_record_by_date(self.start_date)
-            else:
-                collection = self.db.get_record_by_date_range(self.start_date, self.end_date)
+    def command_prev(self):
+        if self.dictionaryItr.len_collection:
+            record: Word = self.dictionaryItr.previous()
+            self.canvas.head = record.word
+            self.canvas.comment = record.comment
+            self.canvas.tail = record.definition
         else:
-            collection = self.db.get_record_by_filter(self.word_type, self.start_date, self.end_date)
-        self.update_dic(collection=collection)
+            self.canvas.head = "No Cards"
+            self.canvas.comment = ''
+            self.canvas.tail = "No Cards"
+        self.canvas.is_head = True
+        self.canvas.write_text(self.canvas.head, self.canvas.comment)
 
-    def view_all(self):
-        win = ViewAllWindow(self)
-        self.wait_window(win)
-
+    def command_next(self):
+        if self.dictionaryItr.len_collection:
+            record: Word = self.dictionaryItr.next()
+            self.canvas.head = record.word
+            self.canvas.comment = record.comment
+            self.canvas.tail = record.definition
+        else:
+            self.canvas.head = "No Cards"
+            self.canvas.comment = ''
+            self.canvas.tail = "No Cards"
+        self.canvas.is_head = True
+        self.canvas.write_text(self.canvas.head, self.canvas.comment)
+        
+    def command_flip(self):
+        if self.canvas.is_head:
+            self.canvas.write_text(self.canvas.tail)
+            self.canvas.is_head = False
+        else:
+            self.canvas.is_head = True
+            self.canvas.write_text(self.canvas.head, self.canvas.comment)
+    
 
 if __name__ == '__main__':
     app = MainWindow()

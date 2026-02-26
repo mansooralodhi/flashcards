@@ -30,8 +30,8 @@ sqlite3.register_converter("TIMESTAMP", convert_datetime) # sqlite3 -> python
 
 class Database(object):
 
-    def __init__(self):
-        self.db_file = 'database.sql'
+    def __init__(self, db_file: str=''):
+        self.db_file = 'database.sql' if not db_file else db_file 
         self.table_name = 'DICTIONARY'
         self.connection = sqlite3.connect(self.db_file, detect_types=sqlite3.PARSE_DECLTYPES)
         self.cursor = self.connection.cursor()
@@ -46,6 +46,7 @@ class Database(object):
                                 DEFINITION TEXT,
                                 TYPE TEXT,
                                 COMMENT TEXT,
+                                WEBLINK TEXT,
                                 CREATED_AT TIMESTAMP DEFAULT (DATE ('now'))
                             )""")
 
@@ -63,42 +64,55 @@ class Database(object):
 
     def get_all_records(self) -> Sequence[Word]:
         with self.connection:
-            self.cursor.execute(" SELECT * FROM DICTIONARY ")
+            self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                    FROM DICTIONARY """)
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
         
     def get_record_by_id(self, id: int) -> Sequence[Word]:
         with self.connection:
-            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE ID=? ", (id,))
+            self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                    FROM DICTIONARY 
+                                    WHERE ID=? """, (id,))
             return Word(*self.cursor.fetchone())
         
     def get_record_by_word(self, word: str) -> Sequence[Word] :
         with self.connection:
-            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE WORD=? ", (word,))
+            self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                    FROM DICTIONARY 
+                                    WHERE WORD=? """, (word,))
             return Word(*self.cursor.fetchone())
         
     def get_record_by_type(self, phrase: str) -> Sequence[Word]:
         with self.connection:
-            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE TYPE=? ", (phrase,))
+            self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                    FROM DICTIONARY 
+                                    WHERE TYPE=? """, (phrase,))
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
 
     def get_record_by_date(self, date: datetime) -> Sequence[Word] :
         with self.connection:
-            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE CREATED_AT=?", (date,))
+            self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                    FROM DICTIONARY 
+                                    WHERE CREATED_AT=?""", (date,))
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
         
     def get_record_by_date_range(self, start_date: datetime, end_date: datetime) -> Sequence[Word]:
         with self.connection:
-            self.cursor.execute(" SELECT * FROM DICTIONARY WHERE CREATED_AT BETWEEN ? AND ?",
+            self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                    FROM DICTIONARY 
+                                    WHERE CREATED_AT BETWEEN ? AND ?""",
                                 (start_date, end_date,))
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
 
     def get_record_by_filter(self, _type, start_date, end_date) -> Sequence[Word]:
         with self.connection:
             if not _type:
-                self.cursor.execute(""" SELECT * FROM DICTIONARY WHERE CREATED_AT BETWEEN ? AND ? """,
+                self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                        FROM DICTIONARY WHERE CREATED_AT BETWEEN ? AND ? """,
                                     (start_date, end_date,))
             else:
-                self.cursor.execute(""" SELECT * FROM DICTIONARY WHERE TYPE=? AND CREATED_AT BETWEEN ? AND ? """,
+                self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
+                                        FROM DICTIONARY WHERE TYPE=? AND CREATED_AT BETWEEN ? AND ? """,
                                     (_type, start_date, end_date,))
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
 
@@ -115,13 +129,13 @@ class Database(object):
     def insert_record(self, record: Word):
         with self.connection:
             if record.created_at:
-                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE, COMMENT, CREATED_AT) VALUES 
-                                    (?, ?, ?, ?, ?) """, 
-                                    (record.word, record.definition, record.type, record.comment, record.created_at,))
+                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT) VALUES 
+                                    (?, ?, ?, ?, ?, ?) """, 
+                                    (record.word, record.definition, record.type, record.comment, record.web_link, record.created_at,))
             else:
-                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE, COMMENT) VALUES
-                                    (?, ?, ?, ?) """, 
-                                    (record.word, record.definition, record.type, record.comment,))
+                self.cursor.execute(""" INSERT INTO DICTIONARY (WORD, DEFINITION, TYPE, COMMENT, WEBLINK) VALUES
+                                    (?, ?, ?, ?, ?) """, 
+                                    (record.word, record.definition, record.type, record.comment, record.web_link,))
 
         
 
