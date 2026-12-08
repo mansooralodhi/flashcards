@@ -84,16 +84,6 @@ Tkinter is included with most standard Python installations on Windows. If your 
 4. Use **Database > Import Database** to open an existing `.sql` or SQLite database file.
 5. Use **Database > Export Database** to copy the active database.
 
-The database contains a `DICTIONARY` table with these fields:
-
-- `ID`
-- `WORD`
-- `DEFINITION`
-- `TYPE`
-- `COMMENT`
-- `WEBLINK`
-- `CREATED_AT`
-
 Although database files are commonly created with a `.sql` extension, they use SQLite's binary database format.
 
 ## Using the Interface
@@ -130,23 +120,4 @@ This repository is a practical introduction to several software-development topi
 - **Event-driven programming:** menu commands, button callbacks, window events, and date selections
 - **Python desktop layout:** Grid geometry management and scrollable frames
 - **SQLite:** schema creation, parameterized SQL, indexes, transactions, joins, and date filtering
-- **Python/SQLite adaptation:** converting Python `datetime` values to and from SQLite values
-- **Data modeling:** separating `Word`, `Dictionary`, and `Database` responsibilities
-- **Data structures:** sequences, indexes, modulo navigation, and in-memory collections
-- **Randomization:** shuffling cards for study sessions
 - **System integration:** text-to-speech, language voices, file dialogs, and browser links
-- **Desktop packaging:** bundling a Python application into a Windows executable
-
-## Possible Improvements
-
-- Fix the active card rendering path in `Canvas.write_text`.
-- Add duplicate-word validation.
-- Improve the `utils.py` database merge helpers.
-- Add automated unit and UI tests.
-- Add a `requirements.txt` or modern dependency configuration.
-- Add keyboard shortcuts and screen-reader-friendly labels.
-- Store unique cards and validate required fields.
-- Add card scheduling or spaced repetition.
-- Track study progress and success/failure statistics.
-- Split the monolithic `main.py` into smaller UI modules.
-- Replace print/debug output with logging and user-facing error messages.

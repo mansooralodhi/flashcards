@@ -33,6 +33,9 @@ def left_outer_joint():
     rows = cursor.fetchall()
     print(rows)
 
+def full_join():
+    pass
+
 def merge_dbs():
     primary_db = 'database.sql'
     connection = sqlite3.connect(primary_db, detect_types=sqlite3.PARSE_DECLTYPES)

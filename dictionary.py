@@ -12,6 +12,8 @@ class Word:
                         web_link: str = '', 
                         created_at: datetime=None):
         # note: do not change the order of arguments in __init__
+        #       otherwise it will be problem when retrieving record
+        #       from database.
         self.id = id
         self.word = word
         self.definition = definition
@@ -21,10 +23,9 @@ class Word:
         self.created_at = created_at
 
 class Dictionary:
-    types: list = ['', 'Phrase', 'W-Fragen', 'Noun',
-                    'Verb', 'Verb (Regular)', 
-                    'Verb (Irregular)', 'Adjective', 
-                    'Pronoun', 'Article', 'Alphabatically']
+    types: list = ['W-Fragen', 'Noun', 'Pronoun', 'Adjective',
+                    'Verb', 'Verb (Regular)', 'Verb (Irregular)', 'Averb',  
+                    'Prepositions', 'Article', 'Phrase']
 
     def __init__(self, collection: Sequence[Word]):
         shuffle(collection)

@@ -14,7 +14,7 @@ class Canvas(tk.Canvas):
 
     def __init__(self, parent, width, height):
 
-        super().__init__(parent, bg="lightyellow")
+        super().__init__(parent, bg="#fff3b0")
 
         self.head = "Welcome"
         self.tail = "Welcome"
@@ -47,7 +47,7 @@ class AddWindow(tk.Toplevel):
         self.lbl_word = tk.Label(self, text="Word")
         self.entry_word = tk.Entry(self, width=20)
         self.lbl_definition = tk.Label(self, text="Definition")
-        self.entry_definition = tk.Entry(self, width=20) 
+        self.entry_definition = scrolledtext.ScrolledText(self, width=20, height=1) 
         self.lbl_type = tk.Label(self, text="Type:  ")
         self.combo_type = ttk.Combobox(self, values=self.typs, state='readonly', width=17)
         self.lbl_comment = tk.Label(self, text="Command:  ")
@@ -61,7 +61,7 @@ class AddWindow(tk.Toplevel):
         if self.word:
         
             self.entry_word.insert(0, self.word.word)
-            self.entry_definition.insert(0, self.word.definition)
+            self.entry_definition.insert(tk.INSERT, self.word.definition)
             self.combo_type.set(self.word.type)
             self.comment_text.insert(tk.INSERT, self.word.comment)
             self.link_web.insert(0, self.word.web_link)
@@ -92,7 +92,7 @@ class AddWindow(tk.Toplevel):
     def clear(self):
     
         self.entry_word.delete(0, tk.END)
-        self.entry_definition.delete(0, tk.END)
+        self.entry_definition.delete("1.0", tk.END)
         self.combo_type.set("")
         self.comment_text.delete("1.0", tk.END)
         self.link_web.delete(0, tk.END)
@@ -100,7 +100,7 @@ class AddWindow(tk.Toplevel):
     def add(self):
         
         word = self.entry_word.get()
-        definition = self.entry_definition.get()
+        definition = self.entry_definition.get("1.0", tk.END).strip()
         type = self.combo_type.get()
         comment = self.comment_text.get("1.0", tk.END).strip()
         link = self.link_web.get()
@@ -202,6 +202,7 @@ class ViewAllWindow(tk.Toplevel):
 
     def add_records_to_canvas(self):
         for record in self.master.db.get_all_records():
+            print(record.word)
             var = tk.IntVar()
             chk = tk.Checkbutton(self.scrollbar_frame, text=record.word, variable=var)
             chk.grid(sticky='w', pady=2, padx=5)
@@ -240,6 +241,7 @@ class MainWindow(tk.Tk):
         super().__init__()
         self.title("Flash Cards")
         self.geometry("600x350")
+        self.configure(bg="#f0f0f0", background='#bdbdbd')
         self.widgets()
         self.widgets_layout()
         self.widgets_resize()
@@ -273,7 +275,7 @@ class MainWindow(tk.Tk):
         menubar.add_cascade(label="Database", menu=database_menu)
         self.config(menu=menubar)
 
-        self.frame = tk.Frame(self)
+        self.frame = tk.Frame(self, background='#bdbdbd')
 
         self.subframeWest = tk.Frame(self.frame)
         self.btn_add = tk.Button(self.subframeWest, text="Add", command=self.command_add, width=10)
@@ -309,7 +311,7 @@ class MainWindow(tk.Tk):
         self.btn_weblink.grid(row=1, column=0, sticky='ws')
         self.btn_edit.grid(row=3, column=0, sticky='s') 
 
-        self.subframeSouth.grid(row=1, column=1)
+        self.subframeSouth.grid(row=1, column=1, pady=(10,0))
         self.btn_prev.grid(row=0, column=0)
         self.btn_next.grid(row=0, column=1)
         self.btn_flip.grid(row=1, column=0, padx=(3,0), columnspan=3) 

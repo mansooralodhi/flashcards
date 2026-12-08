@@ -65,42 +65,48 @@ class Database(object):
     def get_all_records(self) -> Sequence[Word]:
         with self.connection:
             self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
-                                    FROM DICTIONARY """)
+                                    FROM DICTIONARY
+                                    ORDER BY LOWER(WORD) ASC """)
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
         
     def get_record_by_id(self, id: int) -> Sequence[Word]:
         with self.connection:
             self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
                                     FROM DICTIONARY 
-                                    WHERE ID=? """, (id,))
+                                    WHERE ID=? 
+                                    ORDER BY LOWER(WORD) ASC""", (id,))
             return Word(*self.cursor.fetchone())
         
     def get_record_by_word(self, word: str) -> Sequence[Word] :
         with self.connection:
             self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
                                     FROM DICTIONARY 
-                                    WHERE WORD=? """, (word,))
+                                    WHERE WORD=? 
+                                    ORDER BY LOWER(WORD) ASC""", (word,))
             return Word(*self.cursor.fetchone())
         
     def get_record_by_type(self, phrase: str) -> Sequence[Word]:
         with self.connection:
             self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
                                     FROM DICTIONARY 
-                                    WHERE TYPE=? """, (phrase,))
+                                    WHERE TYPE=? 
+                                    ORDER BY LOWER(WORD) ASC""", (phrase,))
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
 
     def get_record_by_date(self, date: datetime) -> Sequence[Word] :
         with self.connection:
             self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
                                     FROM DICTIONARY 
-                                    WHERE CREATED_AT=?""", (date,))
+                                    WHERE CREATED_AT=?
+                                    ORDER BY LOWER(WORD) ASC""", (date,))
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
         
     def get_record_by_date_range(self, start_date: datetime, end_date: datetime) -> Sequence[Word]:
         with self.connection:
             self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
                                     FROM DICTIONARY 
-                                    WHERE CREATED_AT BETWEEN ? AND ?""",
+                                    WHERE CREATED_AT BETWEEN ? AND ?
+                                    ORDER BY LOWER(WORD) ASC""",
                                 (start_date, end_date,))
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
 
@@ -108,20 +114,25 @@ class Database(object):
         with self.connection:
             if not _type:
                 self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
-                                        FROM DICTIONARY WHERE CREATED_AT BETWEEN ? AND ? """,
+                                        FROM DICTIONARY 
+                                        WHERE CREATED_AT BETWEEN ? AND ? 
+                                        ORDER BY LOWER(WORD) ASC""",
                                     (start_date, end_date,))
             else:
                 self.cursor.execute(""" SELECT ID, WORD, DEFINITION, TYPE, COMMENT, WEBLINK, CREATED_AT 
-                                        FROM DICTIONARY WHERE TYPE=? AND CREATED_AT BETWEEN ? AND ? """,
+                                        FROM DICTIONARY 
+                                        WHERE TYPE=? AND CREATED_AT BETWEEN ? AND ? 
+                                        ORDER BY LOWER(WORD) ASC""",
                                     (_type, start_date, end_date,))
+
             return list(map(lambda w: Word(*w), self.cursor.fetchall()))
+
 
     def remove_record_by_id(self, id: str):
         with self.connection:
             self.cursor.execute(" DELETE FROM DICTIONARY WHERE ID=? ", (id,))
     
     def update_record(self, record: Word):
-        print('Updating record word.comment: ', record.comment)
         with self.connection:
             self.cursor.execute(" UPDATE DICTIONARY SET WORD=?, DEFINITION=?, TYPE=?, COMMENT=?, WEBLINK=? WHERE ID = ? ", 
                                 (record.word, record.definition, record.type, record.comment, record.web_link, record.id))
@@ -140,15 +151,7 @@ class Database(object):
         
 
 if __name__ == '__main__':
-    # w1 = Word('Auf Wiedersehen', 'Goodbye.', 'Phrase', datetime.datetime(2025, 6, 1))
-    # w2 = Word('Guten Morgen', 'Good morning.', 'Phrase', datetime.datetime(2025, 7, 1))
-    # w3 = Word('es tut mir leid', 'I am sorry.', 'Phrase', datetime.datetime(2025, 8, 1))
-    # w4 = Word('Hallo', 'Hello.', 'Word')
-    # w5 = Word('Guten Nact', 'Good night.', 'Phrase')
-    
     db = Database()
-    # db.insert_word(w1); db.insert_word(w2); db.insert_word(w3); db.insert_word(w4); db.insert_word(w5)
-    # rows = db.get_records_by_filter('', datetime.datetime(2025, 11, 27), datetime.datetime(2025, 12,1))
     rows = db.get_all_records()
     for r in rows:
         print(r.word) 
